@@ -1,0 +1,140 @@
+#---
+#title: "Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics"
+#author: "Adam Badry: 92262062"
+#date: "2025-11-1"
+#output: html_document
+#---
+```{r, include=FALSE}
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+
+
+# Install igraph package (if not already installed)
+if (!requireNamespace("igraph", quietly = TRUE)) {
+  install.packages("igraph")
+}
+# Install SnowballC package (if not already installed)
+if (!requireNamespace("SnowballC", quietly = TRUE)) {
+  install.packages("SnowballC")
+}
+
+library(igraph)
+library(SnowballC)
+```
+
+# Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics
+
+## Data Sources
+
+English Word Dictionary: https://github.com/lorenbrichter/Words/blob/master/
+
+French Word Dictionary: https://github.com/lorenbrichter/Words/blob/master/
+
+German Word Dictionary: https://github.com/lorenbrichter/Words/blob/master/
+
+Spanish Word Dictionary: https://github.com/lorenbrichter/Words/blob/master/
+
+Italian Word Dictionary: https://github.com/napolux/paroleitaliane
+
+## Data Preprocessing
+
+```{r, include=FALSE}
+english_words <- as.character(readLines("data/en.txt"))
+french_words <- as.character(readLines("data/fr.txt"))
+german_words <- as.character(readLines("data/de.txt"))
+spanish_words <- as.character(readLines("data/es.txt"))
+italian_words <- as.character(readLines("data/it.txt"))
+
+```
+
+### Extracting root words
+
+```{r}
+cat("Number of English Words found", length(english_words), "\n")
+cat("Number of French Words found", length(french_words), "\n")
+cat("Number of German Words found", length(german_words), "\n")
+cat("Number of Spanish Words found", length(spanish_words), "\n")
+cat("Number of Italian Words found", length(italian_words), "\n")
+
+english_roots <- wordStem(english_words, language = "en")
+french_roots <- wordStem(french_words, language = "fr")
+german_roots <- wordStem(german_words, language = "de")
+spanish_roots <- wordStem(spanish_words, language = "es")
+italian_roots <- wordStem(italian_words, language = "it")
+```
+
+### Extracting Prefixes and Suffixes (Unfinished)
+```{r}
+extract_affixes <- function(original, root) {
+  root_start <- regexpr(root, original)[1]
+  
+  if (root_start == -1) {
+    return(c(prefix = NA, suffix = NA))
+  }
+  prefix <- substr(original, 1, root_start - 1)
+  suffix <- substr(original, root_start + nchar(root), nchar(original))
+  return(c(prefix = prefix, suffix = suffix))
+}
+
+english_affixes <- unique(mapply(extract_affixes, english_words, english_roots, SIMPLIFY = FALSE))
+
+```
+
+### Consolidate Data
+
+```{r}
+english_roots <- unique(english_roots)
+french_roots <- unique(french_roots)
+german_roots <- unique(german_roots)
+spanish_roots <- unique(spanish_roots)
+italian_roots <- unique(italian_roots)
+
+cat("Number of Unique English Roots found", length(english_roots))
+cat("Number of Unique French Roots found", length(french_roots))
+cat("Number of Unique German Roots found", length(german_roots))
+cat("Number of Unique Spanish Roots found", length(spanish_roots))
+cat("Number of Unique Italian Roots found", length(italian_roots))
+```
+```{r, include = FALSE}
+# Write English roots to a CSV file
+write.csv(english_roots, "outputs/english_roots.csv", row.names = FALSE, quote = FALSE)
+
+# Write French roots to a CSV file
+write.csv(french_roots, "outputs/french_roots.csv", row.names = FALSE, col.names = FALSE, quote = FALSE)
+
+# Write German roots to a CSV file
+write.csv(german_roots, "outputs/german_roots.csv", row.names = FALSE, col.names = FALSE, quote = FALSE)
+
+# Write Spanish roots to a CSV file
+write.csv(spanish_roots, "outputs/spanish_roots.csv", row.names = FALSE, col.names = FALSE, quote = FALSE)
+
+# Write Italian roots to a CSV file
+write.csv(italian_roots, "outputs/italian_roots.csv", row.names = FALSE, col.names = FALSE, quote = FALSE)
+
+```
+
+## Graphing
+```{r}
+# Combine all root words into a single data frame
+all_roots <- data.frame(
+  Word = c(english_roots, french_roots, german_roots, spanish_roots, italian_roots),
+  Language = c(
+    rep("English", length(english_roots)),
+    rep("French", length(french_roots)),
+    rep("German", length(german_roots)),
+    rep("Spanish",length(spanish_roots)),
+    rep("Italian",length(italian_roots))
+  )
+)
+
+# Find edges between words that are the same across languages
+edges <- merge(all_roots, all_roots, by = "Word")
+edges <- edges[edges$Language.x != edges$Language.y, ]
+
+# Create the graph
+root_word_intersection <- graph_from_data_frame(edges, directed = FALSE)
+root_word_intersection <- simplify(root_word_intersection, remove.multiple = TRUE, remove.loops = TRUE)
+
+
+print(root_word_intersection)
+```
+
