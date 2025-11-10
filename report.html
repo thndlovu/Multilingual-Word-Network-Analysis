@@ -370,7 +370,21 @@ Influence on Modern Day Linguistics</h1>
 <h2>Data Preprocessing</h2>
 <div id="extracting-root-words" class="section level3">
 <h3>Extracting root words</h3>
-<pre class="r"><code>cat(&quot;Number of English Words found&quot;, length(english_words), &quot;\n&quot;)</code></pre>
+<pre class="r"><code>create_graph &lt;- function(words, roots, language_name){
+    
+    language_data &lt;- data.frame(Word = words, Root = roots)
+
+    edges &lt;- merge(language_data, language_data, by = language-name + &quot;_roots&quot;)
+    edges &lt;- edges[edges$Word.x != edges$Word.y, ]  # Remove self-loops
+
+    # Create the graph
+    g &lt;- graph_from_data_frame(edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)
+
+    # Add attributes to the vertices
+    V(g)$language &lt;- language_name
+}
+
+cat(&quot;Number of English Words found&quot;, length(english_words), &quot;\n&quot;)</code></pre>
 <pre><code>## Number of English Words found 274926</code></pre>
 <pre class="r"><code>cat(&quot;Number of French Words found&quot;, length(french_words), &quot;\n&quot;)</code></pre>
 <pre><code>## Number of French Words found 336528</code></pre>
@@ -385,9 +399,42 @@ french_roots &lt;- wordStem(french_words, language = &quot;fr&quot;)
 german_roots &lt;- wordStem(german_words, language = &quot;de&quot;)
 spanish_roots &lt;- wordStem(spanish_words, language = &quot;es&quot;)
 italian_roots &lt;- wordStem(italian_words, language = &quot;it&quot;)</code></pre>
+<pre class="r"><code># Create data frames, edges, and graphs for each language
+
+# English
+english_data &lt;- data.frame(Word = english_words, Root = english_roots, Language = &quot;English&quot;)
+english_edges &lt;- merge(english_data, english_data, by = &quot;Root&quot;)
+english_edges &lt;- english_edges[english_edges$Word.x != english_edges$Word.y, ]  # Remove self-loops
+english_graph &lt;- graph_from_data_frame(english_edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)
+#Plots arent really possible with graphs this large
+#plot(english_graph, vertex.size = 2, vertex.label.cex = 0.7)
+
+# French
+french_data &lt;- data.frame(Word = french_words, Root = french_roots, Language = &quot;French&quot;)
+french_edges &lt;- merge(french_data, french_data, by = &quot;Root&quot;)
+french_edges &lt;- french_edges[french_edges$Word.x != french_edges$Word.y, ]  # Remove self-loops
+french_graph &lt;- graph_from_data_frame(french_edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)
+
+# German
+german_data &lt;- data.frame(Word = german_words, Root = german_roots, Language = &quot;German&quot;)
+german_edges &lt;- merge(german_data, german_data, by = &quot;Root&quot;)
+german_edges &lt;- german_edges[german_edges$Word.x != german_edges$Word.y, ]  # Remove self-loops
+german_graph &lt;- graph_from_data_frame(german_edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)
+
+# Spanish
+spanish_data &lt;- data.frame(Word = spanish_words, Root = spanish_roots, Language = &quot;Spanish&quot;)
+spanish_edges &lt;- merge(spanish_data, spanish_data, by = &quot;Root&quot;)
+spanish_edges &lt;- spanish_edges[spanish_edges$Word.x != spanish_edges$Word.y, ]  # Remove self-loops
+spanish_graph &lt;- graph_from_data_frame(spanish_edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)
+
+# Italian
+italian_data &lt;- data.frame(Word = italian_words, Root = italian_roots, Language = &quot;Italian&quot;)
+italian_edges &lt;- merge(italian_data, italian_data, by = &quot;Root&quot;)
+italian_edges &lt;- italian_edges[italian_edges$Word.x != italian_edges$Word.y, ]  # Remove self-loops
+italian_graph &lt;- graph_from_data_frame(italian_edges[, c(&quot;Word.x&quot;, &quot;Word.y&quot;)], directed = FALSE)</code></pre>
 </div>
-<div id="extracting-prefixes-and-suffixes-unfinished" class="section level3">
-<h3>Extracting Prefixes and Suffixes (Unfinished)</h3>
+<div id="extracting-prefixes-and-suffixes" class="section level3">
+<h3>Extracting Prefixes and Suffixes</h3>
 <pre class="r"><code>extract_affixes &lt;- function(original, root) {
   root_start &lt;- regexpr(root, original)[1]
   
@@ -399,7 +446,34 @@ italian_roots &lt;- wordStem(italian_words, language = &quot;it&quot;)</code></p
   return(c(prefix = prefix, suffix = suffix))
 }
 
-english_affixes &lt;- unique(mapply(extract_affixes, english_words, english_roots, SIMPLIFY = FALSE))</code></pre>
+# Extract affixes for all languages
+english_affixes &lt;- unique(mapply(extract_affixes, english_words, english_roots, SIMPLIFY = FALSE))
+french_affixes &lt;- unique(mapply(extract_affixes, french_words, french_roots, SIMPLIFY = FALSE))
+german_affixes &lt;- unique(mapply(extract_affixes, german_words, german_roots, SIMPLIFY = FALSE))
+spanish_affixes &lt;- unique(mapply(extract_affixes, spanish_words, spanish_roots, SIMPLIFY = FALSE))
+italian_affixes &lt;- unique(mapply(extract_affixes, italian_words, italian_roots, SIMPLIFY = FALSE))
+
+# Print out the count of prefixes and suffixes for each language&#39;s affix list
+cat(&quot;English prefix count:&quot;, sum(!is.na(sapply(english_affixes, function(x) x[&quot;prefix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## English prefix count: 464</code></pre>
+<pre class="r"><code>cat(&quot;English suffix count:&quot;, sum(!is.na(sapply(english_affixes, function(x) x[&quot;suffix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## English suffix count: 464</code></pre>
+<pre class="r"><code>cat(&quot;French prefix count:&quot;, sum(!is.na(sapply(french_affixes, function(x) x[&quot;prefix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## French prefix count: 487</code></pre>
+<pre class="r"><code>cat(&quot;French suffix count:&quot;, sum(!is.na(sapply(french_affixes, function(x) x[&quot;suffix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## French suffix count: 487</code></pre>
+<pre class="r"><code>cat(&quot;German prefix count:&quot;, sum(!is.na(sapply(german_affixes, function(x) x[&quot;prefix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## German prefix count: 225</code></pre>
+<pre class="r"><code>cat(&quot;German suffix count:&quot;, sum(!is.na(sapply(german_affixes, function(x) x[&quot;suffix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## German suffix count: 225</code></pre>
+<pre class="r"><code>cat(&quot;Spanish prefix count:&quot;, sum(!is.na(sapply(spanish_affixes, function(x) x[&quot;prefix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## Spanish prefix count: 412</code></pre>
+<pre class="r"><code>cat(&quot;Spanish suffix count:&quot;, sum(!is.na(sapply(spanish_affixes, function(x) x[&quot;suffix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## Spanish suffix count: 412</code></pre>
+<pre class="r"><code>cat(&quot;Italian prefix count:&quot;, sum(!is.na(sapply(italian_affixes, function(x) x[&quot;prefix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## Italian prefix count: 340</code></pre>
+<pre class="r"><code>cat(&quot;Italian suffix count:&quot;, sum(!is.na(sapply(italian_affixes, function(x) x[&quot;suffix&quot;]))), &quot;\n&quot;)</code></pre>
+<pre><code>## Italian suffix count: 340</code></pre>
 </div>
 <div id="consolidate-data" class="section level3">
 <h3>Consolidate Data</h3>
@@ -421,42 +495,60 @@ cat(&quot;Number of Unique English Roots found&quot;, length(english_roots))</co
 <pre><code>## Number of Unique Italian Roots found 15216</code></pre>
 </div>
 </div>
-<div id="graphing" class="section level2">
-<h2>Graphing</h2>
-<pre class="r"><code># Combine all root words into a single data frame
-all_roots &lt;- data.frame(
-  Word = c(english_roots, french_roots, german_roots, spanish_roots, italian_roots),
-  Language = c(
-    rep(&quot;English&quot;, length(english_roots)),
-    rep(&quot;French&quot;, length(french_roots)),
-    rep(&quot;German&quot;, length(german_roots)),
-    rep(&quot;Spanish&quot;,length(spanish_roots)),
-    rep(&quot;Italian&quot;,length(italian_roots))
-  )
+<div id="bipartite-graphing" class="section level2">
+<h2>Bipartite Graphing</h2>
+<pre class="r"><code># Each edge connects a word (from any language) to its root
+# roots are shared nodes
+
+# Combine all words and roots into a single data frame
+all_words &lt;- rbind(
+  english_data,
+  french_data,
+  german_data,
+  spanish_data,
+  italian_data
 )
 
-# Find edges between words that are the same across languages
-edges &lt;- merge(all_roots, all_roots, by = &quot;Word&quot;)
-edges &lt;- edges[edges$Language.x != edges$Language.y, ]
+# Create an edge list: each word connects to its root
+bipartite_edges &lt;- data.frame(
+  from = all_words$Word,
+  to = all_words$Root
+)
 
-# Create the graph
-root_word_intersection &lt;- graph_from_data_frame(edges, directed = FALSE)
-root_word_intersection &lt;- simplify(root_word_intersection, remove.multiple = TRUE, remove.loops = TRUE)
+# Create a bipartite graph
+bipartite_graph &lt;- graph_from_data_frame(bipartite_edges, directed = FALSE)
 
+# Set bipartite type: TRUE for roots, FALSE for words
+V(bipartite_graph)$type &lt;- V(bipartite_graph)$name %in% unique(all_words$Root)
 
-print(root_word_intersection)</code></pre>
-<pre><code>## IGRAPH 43e0b27 UN-- 23220 55069 -- 
-## + attr: name (v/c)
-## + edges from 43e0b27 (vertex names):
-##  [1] a       --Italian a       --French  aal     --English aal     --German 
-##  [5] aaronit --German  aaronit --Spanish ab      --English ab      --German 
-##  [9] aba     --English aba     --Spanish abac    --English abac    --Spanish
-## [13] aband   --English aband   --German  aband   --Spanish abandon --French 
-## [17] abandon --English abandon --Spanish abat    --Italian abat    --French 
-## [21] abat    --English abat    --Spanish abati   --English abati   --Spanish
-## [25] abatis  --English abatis  --Spanish abattoir--French  abattoir--English
-## [29] abattu  --French  abattu  --English abba    --Italian abba    --English
-## + ... omitted several edges</code></pre>
+# Optionally, add language as a vertex attribute for words
+V(bipartite_graph)$language &lt;- NA
+V(bipartite_graph)$language[V(bipartite_graph)$name %in% all_words$Word] &lt;- all_words$Language[match(V(bipartite_graph)$name, all_words$Word)]</code></pre>
+<pre><code>## Warning in V(bipartite_graph)$language[V(bipartite_graph)$name %in%
+## all_words$Word] &lt;- all_words$Language[match(V(bipartite_graph)$name, : number
+## of items to replace is not a multiple of replacement length</code></pre>
+<pre class="r"><code># Example: plot bipartite graph (roots and words)
+#plots are far too large to be processed by R
+# plot(bipartite_graph, vertex.color = V(bipartite_graph)$type + 1, vertex.size = 3, vertex.label.cex = 0.5)</code></pre>
+</div>
+<div id="map-communities" class="section level2">
+<h2>Map Communities</h2>
+<pre class="r"><code># Find communities in the bipartite graph
+# Project the bipartite graph onto the words (one-mode projection)
+word_vertices &lt;- V(bipartite_graph)[!V(bipartite_graph)$type]  # FALSE = words
+word_proj &lt;- bipartite_projection(bipartite_graph, which = &quot;false&quot;)
+
+# Run community detection (e.g., Louvain method) on the word projection
+# betweenness does not work on this large a graph, takes far too long
+word_communities &lt;- cluster_louvain(word_proj)
+
+# Print community summary
+cat(&quot;Number of communities:&quot;, length(word_communities), &quot;\n&quot;)</code></pre>
+<pre><code>## Number of communities: 767451</code></pre>
+<pre class="r"><code>cat(&quot;Average size of communities:&quot;, mean(sizes(word_communities)), &quot;\n&quot;)</code></pre>
+<pre><code>## Average size of communities: 3.181062</code></pre>
+<pre class="r"><code># Optionally, plot the communities
+# plot(word_proj, vertex.color = membership(word_communities), vertex.size = 3, vertex.label = NA)</code></pre>
 </div>
 </div>
 
