@@ -1,9 +1,9 @@
-#---
-#title: "Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics"
-#author: "Adam Badry: 92262062"
-#date: "2025-11-1"
-#output: html_document
-#---
+---
+title: "Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics"
+author: "Adam Badry: 92262062"
+date: "2025-11-1"
+output: html_document
+---
 ```{r, include=FALSE}
 options(repos = c(CRAN = "https://cloud.r-project.org"))
 
@@ -241,4 +241,12 @@ cat("Average size of communities:", mean(sizes(word_communities)), "\n")
 # Optionally, plot the communities
 # plot(word_proj, vertex.color = membership(word_communities), vertex.size = 3, vertex.label = NA)
 
+```
+
+## Calculating Measures of centrality
+
+```{r Measures_Of_Centrality}
+
+total_eigen_centrality <- eigen_centrality(bipartite_graph)
+print(sort(total_eigen_centrality))
 ```
