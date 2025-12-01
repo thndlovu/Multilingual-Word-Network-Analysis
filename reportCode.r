@@ -281,13 +281,35 @@ total_eigen_centrality <- sort(total_eigen_centrality, decreasing = TRUE)
 
 community_sizes <- sizes(word_communities)
 
-# Sort community IDs by size (largest first)
 sorted_ids <- order(community_sizes, decreasing = TRUE)
-
-# Get sorted sizes and their IDs
 sorted_sizes <- sort(community_sizes[sorted_ids], decreasing = TRUE)
+
+membership <- membership(word_communities)
+sorted_sizes <- sort(sizes(word_communities), decreasing = TRUE)
+sorted_community_ids <- as.numeric(names(sorted_sizes))
+
+community_map <- setNames(seq_along(sorted_community_ids), sorted_community_ids)
+all_words$community_id <- community_map[as.character(membership[all_words$Word])]
+
+
 
 # Print sorted community sizes
 print(head(sorted_sizes, 10))
+
 clustering_coeff <- transitivity(word_proj, type = "average")
 cat("Clustering coefficient of the one mode projection graph:", clustering_coeff, "\n")
+
+# Plot the top 10 communities by size
+top10_ids <- as.numeric(names(head(sorted_sizes, 10)))
+print(top10_ids)
+for (cid in top10_ids) {
+  nodes_in_comm <- names(membership(word_communities))[membership(word_communities) == cid]
+  subg <- induced_subgraph(word_proj, vids = nodes_in_comm)
+  png(filename = paste0("outputs/community_", cid, ".png"), width = 1200, height = 900)
+  plot(subg,
+       main = paste("Community", cid),
+       vertex.size = 3,
+       vertex.label = NA,
+       layout = layout_with_fr(subg))
+  dev.off()
+}
