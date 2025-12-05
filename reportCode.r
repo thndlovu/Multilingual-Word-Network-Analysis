@@ -1,6 +1,6 @@
 #---
 # title: "Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics"
-# author: "Adam Badry: 92262062"
+# authors: "Adam Badry: 92262062", "Samuel Alexander: 27322569"
 # date: "2025-11-1"
 # output: html_document
 #---
@@ -15,9 +15,14 @@ if (!requireNamespace("igraph", quietly = TRUE)) {
 if (!requireNamespace("SnowballC", quietly = TRUE)) {
     install.packages("SnowballC")
 }
+# Install stringdist package (if not already installed)
+if (!requireNamespace("stringdist", quietly = TRUE)) {
+  install.packages("stringdist")
+}
 
 library(igraph)
 library(SnowballC)
+library(stringdist)
 
 # Quantifying the Intersection of Common Root Languages and the Influence on Modern Day Linguistics
 
@@ -253,6 +258,109 @@ cat("Total Number of edges in bipartite graph: ", ecount(bipartite_graph))
 # Example: plot bipartite graph (roots and words)
 # plots are far too large to be processed by R
 # plot(bipartite_graph, vertex.color = V(bipartite_graph)$type + 1, vertex.size = 3, vertex.label.cex = 0.5)
+
+
+# Find and Analyze Cognates
+
+# Map all nodes in the network to their language
+word_to_language_map <- unique(all_words[, c("Word", "Language")])
+node_names <- V(bipartite_graph)$name
+V(bipartite_graph)$language <- as.character(NA)
+match_indices <- match(node_names, word_to_language_map$Word)
+V(bipartite_graph)$language <- word_to_language_map$Language[match_indices]
+
+# Preform a one node projection onto the bipartite graph in order to get edges directly between related words to be compared
+cognates_vertices <- V(bipartite_graph)[V(bipartite_graph)$type == FALSE]
+cognates_proj <- bipartite_projection(bipartite_graph, which = "false")
+
+# Extract the edges from the projection
+cognate_edges <- as_data_frame(cognates_proj, what = "edges")
+
+# Get the language attribute directly from the original graph's node attributes
+node_language_attributes <- V(bipartite_graph)$language
+names(node_language_attributes) <- V(bipartite_graph)$name
+
+# Add language columns to the cognate_edges data frame
+cognate_edges$from_lang <- node_language_attributes[cognate_edges$from]
+cognate_edges$to_lang <- node_language_attributes[cognate_edges$to]
+
+# Filter to keep only cross-language cognate edges
+cross_language_cognate_edges <- cognate_edges[cognate_edges$from_lang != cognate_edges$to_lang, ]
+
+cross_language_cognates_proj <- graph_from_data_frame(d = cross_language_cognate_edges[, c("from", "to")], directed = FALSE)
+cognate_edges <- cross_language_cognate_edges
+
+# Levenshtein Distance Calculation on filtered data
+distances_lv <- stringdist(cross_language_cognate_edges$from, cross_language_cognate_edges$to, method = "lv")
+
+# Normalize the distance to create a similarity weight based on word length
+max_word_len <- pmax(nchar(cross_language_cognate_edges$from), nchar(cross_language_cognate_edges$to))
+similarity_weights_lv <- 1 - (distances_lv / max_word_len)
+
+# Add the calculated weights back to the filtered data frame
+cross_language_cognate_edges$weight_lv <- similarity_weights_lv
+
+cat("Minimum Levenshtein Similarity Weight (Cross-Language):", 
+    min(cross_language_cognate_edges$weight_lv), "\n")
+cat("Maximum Levenshtein Similarity Weight (Cross-Language):", 
+    max(cross_language_cognate_edges$weight_lv), "\n")
+cat("Mean Levenshtein Similarity Weight (Cross-Language):", 
+    mean(cross_language_cognate_edges$weight_lv), "\n")
+
+# Jaro-Winkler Similarity Calculation on filtered data
+similarity_weights_jw <- stringsim(cross_language_cognate_edges$from, cross_language_cognate_edges$to, method = "jw")
+
+# Add the calculated Jaro-Winkler weights back to the filtered data frame
+cross_language_cognate_edges$weight_jw <- similarity_weights_jw
+
+# Jaro-Winkler similarity values
+cat("Minimum Jaro-Winkler Similarity Weight (Cross-Language):", 
+    min(cross_language_cognate_edges$weight_jw), "\n")
+cat("Maximum Jaro-Winkler Similarity Weight (Cross-Language):", 
+    max(cross_language_cognate_edges$weight_jw), "\n")
+cat("Mean Jaro-Winkler Similarity Weight (Cross-Language):", 
+    mean(cross_language_cognate_edges$weight_jw), "\n")
+
+# Finding the ten highest strength cognates (Levenshtein)
+strongest_cognates_lv <- head(cross_language_cognate_edges[order(cross_language_cognate_edges$weight_lv, decreasing = TRUE), ], n = 10)
+
+print(strongest_cognates_lv[, c("from", "to", "from_lang", "to_lang", "weight_lv")])
+
+# Finding the ten highest strength cognates (Jaro-Winkler)
+strongest_cognates_jw <- head(cross_language_cognate_edges[order(cross_language_cognate_edges$weight_jw, decreasing = TRUE), ], n = 10)
+
+print(strongest_cognates_jw[, c("from", "to", "from_lang", "to_lang", "weight_jw")])
+
+# Getting total number of cross language cognates
+total_cognates <- nrow(cross_language_cognate_edges)
+print(total_cognates)
+
+# Splitting number of cognates between each language
+# English
+english_related_cognates <- cross_language_cognate_edges[cross_language_cognate_edges$from_lang == "English" | cross_language_cognate_edges$to_lang == "English", ]
+total_english_related_cognates <- nrow(english_related_cognates)
+cat("Total cognates related to english: ", total_english_related_cognates)
+
+# French
+french_related_cognates <- cross_language_cognate_edges[cross_language_cognate_edges$from_lang == "French" | cross_language_cognate_edges$to_lang == "French", ]
+total_french_related_cognates <- nrow(french_related_cognates)
+cat("Total cognates related to french: ", total_french_related_cognates)
+
+# German
+german_related_cognates <- cross_language_cognate_edges[cross_language_cognate_edges$from_lang == "German" | cross_language_cognate_edges$to_lang == "German", ]
+total_german_related_cognates <- nrow(german_related_cognates)
+cat("Total cognates related to german: ", total_german_related_cognates)
+
+# Spanish
+spanish_related_cognates <- cross_language_cognate_edges[cross_language_cognate_edges$from_lang == "Spanish" | cross_language_cognate_edges$to_lang == "Spanish", ]
+total_spanish_related_cognates <- nrow(spanish_related_cognates)
+cat("Total cognates related to spanish: ", total_spanish_related_cognates)
+
+# Italian
+italian_related_cognates <- cross_language_cognate_edges[cross_language_cognate_edges$from_lang == "Italian" | cross_language_cognate_edges$to_lang == "Italian", ]
+total_italian_related_cognates <- nrow(italian_related_cognates)
+cat("Total cognates related to italian: ", total_italian_related_cognates)
+
 
 ## Map Communities
 
