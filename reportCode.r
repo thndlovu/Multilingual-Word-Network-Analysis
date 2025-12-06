@@ -476,3 +476,62 @@ for (cid in top10_ids) {
       cat(lang,":",lang_count[[lang]], "\n")
     }
 }
+
+# ============================================================
+# Additional analysis used to answer report Research Questions
+# Used in Results: Root Productivity, Influential
+# Roots, Cranberry Morphemes, and Cross-Language Root Usage)
+# ============================================================
+
+# ------------------------------------------------------------
+# RQ1 – Which Latin root generates the largest derived word nest?
+# ------------------------------------------------------------
+
+root_vertices <- V(bipartite_graph)[V(bipartite_graph)$type == TRUE]
+root_degrees  <- degree(bipartite_graph, v = root_vertices)
+
+# Top 10 most productive roots (largest word families)
+sort(root_degrees, decreasing = TRUE)[1:10]
+
+# ------------------------------------------------------------
+# RQ2 – Which cranberry morphemes (low-productivity roots)
+#        carry the largest influence between languages?
+# ------------------------------------------------------------
+
+# Smallest 50 degree values (candidate cranberry morphemes)
+low_degree_roots <- sort(root_degrees)[1:50]
+low_degree_roots
+
+# Eigenvector centrality for each root node
+root_eigen <- eigen_centrality(bipartite_graph)$vector[root_vertices]
+
+# ------------------------------------------------------------
+# RQ4 – Which root words are used the most often between
+#        sets of languages?
+# ------------------------------------------------------------
+
+root_language_counts <- tapply(
+  all_words$Language,
+  all_words$Root,
+  function(x) length(unique(x))
+)
+
+# How many roots appear in exactly 1, 2, 3, 4, or 5 languages
+table(root_language_counts)
+
+# Top 20 most cross-language roots (highest language coverage)
+top_cross_lang_roots <- sort(root_language_counts, decreasing = TRUE)[1:20]
+top_cross_lang_roots
+
+# ------------------------------------------------------------
+# RQ5 – Which root words are most structurally influential
+#        in the modern vocabulary network?
+# ------------------------------------------------------------
+
+eigen_vals <- eigen_centrality(bipartite_graph)$vector
+root_eigen <- eigen_vals[root_vertices]
+
+# Top 20 most influential roots by eigenvector centrality
+top_influential_roots <- sort(root_eigen, decreasing = TRUE)[1:20]
+top_influential_roots
+root_degrees[names(top_influential_roots)]
