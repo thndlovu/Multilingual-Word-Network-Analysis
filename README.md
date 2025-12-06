@@ -56,6 +56,6 @@ Simulating how roots spread and transform within a vocabulary could produce new 
 Adam Badry | Samuel Alexander| Tawana Ndlovu | Andreas Hoffbauer
 
 
-VIDEO LINK:
+Presentation Video Link:
 
 https://youtu.be/oO8oJOwW5Jo
