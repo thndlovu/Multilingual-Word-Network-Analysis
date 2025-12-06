@@ -54,3 +54,8 @@ Simulating how roots spread and transform within a vocabulary could produce new 
 
 ## Contributors 
 Adam Badry | Samuel Alexander| Tawana Ndlovu | Andreas Hoffbauer
+
+
+VIDEO LINK:
+
+https://youtu.be/oO8oJOwW5Jo
