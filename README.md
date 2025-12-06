@@ -10,7 +10,7 @@ This project explores how shared morphological roots connect English, French, Ge
 - Built a bipartite graph linking each word to its root
 - Generated a one-mode projection to examine word-to-word relationships
 
-## Applied:
+## We Applied
 - Degree centrality (root productivity)
 - Eigenvector centrality (root influence)
 - Louvain community detection
